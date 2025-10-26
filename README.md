@@ -1,47 +1,163 @@
-# Svelte + TS + Vite
+# ESP32 WebServer with Svelte
 
-This template should help get you started developing with Svelte and TypeScript in Vite.
+Example project demonstrating how to use Svelte with an ESP32 web server using the `svelteesp32` library.
 
-## Recommended IDE Setup
+## Repository author: Bence Csaba  
 
-[VS Code](https://code.visualstudio.com/) + [Svelte](https://marketplace.visualstudio.com/items?itemName=svelte.svelte-vscode).
+GitHub:
+<https://github.com/BCsabaEngine/svelteesp32>
 
-## Need an official Svelte framework?
+## Installation
 
-Check out [SvelteKit](https://github.com/sveltejs/kit#readme), which is also powered by Vite. Deploy anywhere with its serverless-first approach and adapt to various platforms, with out of the box support for TypeScript, SCSS, and Less, and easily-added support for mdsvex, GraphQL, PostCSS, Tailwind CSS, and more.
+Install the npm package for development:
 
-## Technical considerations
-
-**Why use this over SvelteKit?**
-
-- It brings its own routing solution which might not be preferable for some users.
-- It is first and foremost a framework that just happens to use Vite under the hood, not a Vite app.
-
-This template contains as little as possible to get started with Vite + TypeScript + Svelte, while taking into account the developer experience with regards to HMR and intellisense. It demonstrates capabilities on par with the other `create-vite` templates and is a good starting point for beginners dipping their toes into a Vite + Svelte project.
-
-Should you later need the extended capabilities and extensibility provided by SvelteKit, the template has been structured similarly to SvelteKit so that it is easy to migrate.
-
-**Why `global.d.ts` instead of `compilerOptions.types` inside `jsconfig.json` or `tsconfig.json`?**
-
-Setting `compilerOptions.types` shuts out all other types not explicitly listed in the configuration. Using triple-slash references keeps the default TypeScript setting of accepting type information from the entire workspace, while also adding `svelte` and `vite/client` type information.
-
-**Why include `.vscode/extensions.json`?**
-
-Other templates indirectly recommend extensions via the README, but this file allows VS Code to prompt the user to install the recommended extension upon opening the project.
-
-**Why enable `allowJs` in the TS template?**
-
-While `allowJs: false` would indeed prevent the use of `.js` files in the project, it does not prevent the use of JavaScript syntax in `.svelte` files. In addition, it would force `checkJs: false`, bringing the worst of both worlds: not being able to guarantee the entire codebase is TypeScript, and also having worse typechecking for the existing JavaScript. In addition, there are valid use cases in which a mixed codebase may be relevant.
-
-**Why is HMR not preserving my local component state?**
-
-HMR state preservation comes with a number of gotchas! It has been disabled by default in both `svelte-hmr` and `@sveltejs/vite-plugin-svelte` due to its often surprising behavior. You can read the details [here](https://github.com/rixo/svelte-hmr#svelte-hmr).
-
-If you have state that's important to retain within a component, consider creating an external store which would not be replaced by HMR.
-
-```ts
-// store.ts
-// An extremely simple external store
-import { writable } from 'svelte/store'
-export default writable(0)
+```bash
+pnpm add svelteesp32
 ```
+
+Or using npm:
+
+```bash
+npm install svelteesp32
+```
+
+## Arduino IDE Setup
+
+Before using this library, you need to install the following external libraries in Arduino IDE:
+
+### Required Libraries
+
+1. **ESPAsyncWebServer** (v3.8.1 or higher)
+   - URL: <https://github.com/ESP32Async/ESPAsyncWebServer>
+   - Install via Arduino Library Manager or download from GitHub
+
+2. **AsyncTCP** (v3.4.9 or higher)
+   - URL: <https://github.com/ESP32Async/AsyncTCP>
+   - Install via Arduino Library Manager or download from GitHub
+
+### Installation Steps
+
+1. Open Arduino IDE
+2. Go to **Sketch** → **Include Library** → **Manage Libraries**
+3. Search for "ESPAsyncWebServer" and install version 3.8.1+
+4. Search for "AsyncTCP" and install version 3.4.9+
+
+Alternatively, you can download the libraries directly from GitHub and place them in your Arduino libraries folder.
+
+## Usage Example
+
+### 1. Install and Setup Svelte Project
+
+```bash
+npm create svelte@latest my-esp32-project
+cd my-esp32-project
+npm install
+npm install -D svelteesp32
+```
+
+### 2. Build Your Svelte App
+
+```bash
+npm run build
+```
+
+### 3. ESP32 Arduino Code
+
+```cpp
+##include <WiFi.h>
+#include <ESPAsyncWebServer.h>
+#include "svelteesp32.h"
+
+AsyncWebServer server(80);
+
+const char* ssid = "**********";
+const char* pass = "**********";
+
+void setup() {
+  Serial.begin(115200);
+  
+  // Conectar WiFi
+  WiFi.begin(ssid, pass);
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+  }
+  Serial.println("\nWiFi conectado");
+  Serial.print("IP: ");
+  Serial.println(WiFi.localIP());
+  
+  // Inicializar archivos estáticos
+  initSvelteStaticFiles(&server);
+  
+  // Iniciar servidor
+  server.begin();
+  
+  Serial.println("Servidor iniciado");
+}
+
+void loop() {
+  // Tu código aquí
+}
+```
+
+### 4. Svelte Component Example
+
+```typescript
+// src/routes/+page.svelte
+<script lang="ts">
+  import svelteLogo from './assets/svelte.svg'
+  import viteLogo from '/vite.svg'
+  import Counter from './lib/Counter.svelte'
+</script>
+
+<main>
+  <div>
+    <a href="https://vite.dev" target="_blank" rel="noreferrer">
+      <img src={viteLogo} class="logo" alt="Vite Logo" />
+    </a>
+    <a href="https://svelte.dev" target="_blank" rel="noreferrer">
+      <img src={svelteLogo} class="logo svelte" alt="Svelte Logo" />
+    </a>
+  </div>
+  <h1>Vite + Svelte</h1>
+
+  <div class="card">
+    <Counter />
+  </div>
+
+  <p>
+    Check out <a href="https://github.com/sveltejs/kit#readme" target="_blank" rel="noreferrer">SvelteKit</a>, the official Svelte app framework powered by Vite!
+  </p>
+
+  <p class="read-the-docs">
+    Click on the Vite and Svelte logos to learn more
+  </p>
+</main>
+
+<style>
+  .logo {
+    height: 6em;
+    padding: 1.5em;
+    will-change: filter;
+    transition: filter 300ms;
+  }
+  .logo:hover {
+    filter: drop-shadow(0 0 2em #646cffaa);
+  }
+  .logo.svelte:hover {
+    filter: drop-shadow(0 0 2em #ff3e00aa);
+  }
+  .read-the-docs {
+    color: #888;
+  }
+</style>
+
+```
+
+## Features
+
+- Easy integration between Svelte frontend and ESP32 backend
+- RESTful API support
+- Real-time status monitoring
+- Responsive web interface
+- SPIFFS file system support for serving static files
